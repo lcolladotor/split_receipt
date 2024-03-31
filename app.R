@@ -126,8 +126,6 @@ ui <- grid_page(
         card_body(
             plotOutput(outputId = "processedReceipt",
                 height = "800px"),
-            plotOutput(outputId = "processedReceiptHmm",
-                height = "800px"),
             actionButton("extract_text", "Extract text from image")
         )
     ),
@@ -196,15 +194,14 @@ server <- function(input, output) {
         }
     }, priority = 10)
 
-    output$processedReceiptHmm <- renderPlot({
-        plot(rv$img_mod)
-    }, height = 800)
-
     output$processedReceipt <- renderImage({
         img_to_view <- rv$img_mod
 
         if (shinybrowser::get_device() == "Mobile") {
             if(!is.null(input$yourImage)) {
+                ## Deal with weird edge case where the image created by
+                ## image_write() is out of sync with what the data is really
+                ## seeing. Only happens on mobile for some reason.
                 img_to_view <- image_rotate(img_to_view, -90)
             }
         }
