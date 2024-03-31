@@ -159,19 +159,17 @@ server <- function(input, output) {
     #     output_height = 250
     # )
 
-    img <- reactive({
+    img_mod <- reactive({
         # if(is.null(myCamera())) {
         #     image_read("/a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
         # }
         if (!is.null(input$yourImage)) {
-            image_read(input$yourImage$datapath)
+            img <- image_read(input$yourImage$datapath)
         } else {
-            image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
+            img <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
         }
-    })
 
-    img_mod <- reactive({
-        img() %>%
+        img %>%
             image_deskew() %>%
             image_rotate(input$imgRotation) %>%
             image_convert(type = "Grayscale") %>%
