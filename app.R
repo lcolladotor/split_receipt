@@ -4,14 +4,8 @@ library("magick")
 library("magrittr")
 library("bslib")
 library("tesseract")
+library("shinybrowser")
 library("sessioninfo")
-
-img_default <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG") %>%
-    image_deskew() %>%
-    image_rotate(7) %>%
-    image_convert(type = "Grayscale") %>%
-    image_trim(fuzz = 40)
-
 
 main_layout <- c(
         "10px  1fr      1fr      1fr",
@@ -43,7 +37,7 @@ ui <- grid_page(
             numericInput(
                 inputId = "imgRotation",
                 label = "Image rotation angle",
-                value = 7,
+                value = 12,
                 min = 0,
                 max = 359,
                 step = 1,
@@ -132,6 +126,8 @@ ui <- grid_page(
         card_body(
             plotOutput(outputId = "processedReceipt",
                 height = "800px"),
+            plotOutput(outputId = "processedReceiptHmm",
+                height = "800px"),
             actionButton("extract_text", "Extract text from image")
         )
     ),
@@ -172,12 +168,12 @@ server <- function(input, output) {
     #     output_width = 250,
     #     output_height = 250
     # )
-    rv <- reactiveValues(img_mod = img_default)
+    rv <- reactiveValues(img_mod = NULL)
 
     observeEvent(input$yourImage, {
         updateNumericInput(
             inputId = "imgRotation",
-            value = 0
+            value = ifelse(shinybrowser::get_device() == "Desktop", 0, 90)
         )
     }, priority = 20)
 
@@ -191,16 +187,29 @@ server <- function(input, output) {
             img_mod <- img %>%
                 image_deskew() %>%
                 image_rotate(input$imgRotation) %>%
+                image_resize("2000x") %>%
                 image_convert(type = "Grayscale") %>%
+                image_contrast() %>%
                 image_trim(fuzz = 40)
 
             rv$img_mod <- img_mod
         }
     }, priority = 10)
 
+    output$processedReceiptHmm <- renderPlot({
+        plot(rv$img_mod)
+    }, height = 800)
+
     output$processedReceipt <- renderImage({
+        img_to_view <- rv$img_mod
+
+        if (shinybrowser::get_device() == "Mobile") {
+            if(!is.null(input$yourImage)) {
+                img_to_view <- image_rotate(img_to_view, -90)
+            }
+        }
         outfile <- tempfile(fileext='.png')
-        image_write(rv$img_mod, path = outfile)
+        image_write(img_to_view, path = outfile)
 
         # Return a list
         list(src = outfile,
@@ -209,7 +218,7 @@ server <- function(input, output) {
 
     observeEvent(input$extract_text, {
         text <- rv$img_mod %>%
-            image_ocr(options = list(tessedit_char_whitelist = "$.,0123456789 %=:/-"))
+            image_ocr()
 
         output$receiptText <- renderPrint({
             cat(text)
