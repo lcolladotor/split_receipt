@@ -172,18 +172,20 @@ server <- function(input, output) {
     }, priority = 20)
 
     observeEvent(input$imgRotation, {
-        if (!is.null(input$yourImage)) {
-            img <- image_read(input$yourImage$datapath)
-        } else {
-            img <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
-        }
-        img_mod <- img %>%
-            image_deskew() %>%
-            image_rotate(input$imgRotation) %>%
-            image_convert(type = "Grayscale") %>%
-            image_trim(fuzz = 40)
+        if(is.finite(input$imgRotation)) {
+            if (!is.null(input$yourImage)) {
+                img <- image_read(input$yourImage$datapath)
+            } else {
+                img <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
+            }
+            img_mod <- img %>%
+                image_deskew() %>%
+                image_rotate(input$imgRotation) %>%
+                image_convert(type = "Grayscale") %>%
+                image_trim(fuzz = 40)
 
-        rv$img_mod <- img_mod
+            rv$img_mod <- img_mod
+        }
     }, priority = 10)
 
     output$processedReceipt <- renderPlot({
