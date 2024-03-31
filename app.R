@@ -194,8 +194,7 @@ server <- function(input, output) {
 
     observeEvent(input$extract_text, {
         text <- rv$img_mod %>%
-            image_write(format = "png", density = "300x300") %>%
-            tesseract::ocr()
+            image_ocr()
 
         output$receiptText <- renderPrint({
             cat(text)
