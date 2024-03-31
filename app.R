@@ -5,6 +5,7 @@ library("magrittr")
 library("bslib")
 library("tesseract")
 library("shinybrowser")
+library("waiter")
 library("sessioninfo")
 
 main_layout <- c(
@@ -33,12 +34,17 @@ img_default <-
     image_contrast() %>%
     image_trim(fuzz = 40)
 
+# text_default <- image_ocr(img_default)
+# saveRDS(text_default, file = "example_text.rds")
+text_default <- readRDS("example_text.rds")
+
 ui <- grid_page(
     theme = bslib::bs_theme(version = 5, bootswatch = "united"),
     layout = new_gridlayout(main_layout, alternate_layouts = list(
         list(layout = mobile_layout, width_bounds = c(max = 600))
     )),
     gap_size = "1rem",
+    autoWaiter(),
     grid_card(
         area = "sidebar",
         card_header("Receipt photo 📷"),
@@ -185,7 +191,7 @@ server <- function(input, output, session) {
     #     output_width = 250,
     #     output_height = 250
     # )
-    rv <- reactiveValues(img_mod = img_default)
+    rv <- reactiveValues(img_mod = img_default, text = text_default)
 
     observeEvent(input$yourImage,
         {
@@ -198,9 +204,11 @@ server <- function(input, output, session) {
         priority = 20
     )
 
+    w_update_img <- Waiter$new(id = "processedReceipt")
     observeEvent(input$update_image,
         {
             if (is.finite(input$imgRotation)) {
+                w_update_img$show()
                 if (!is.null(input$yourImage)) {
                     img <- image_read(input$yourImage$datapath)
                     if (shinybrowser::get_device() == "Mobile") {
@@ -218,6 +226,7 @@ server <- function(input, output, session) {
                     image_trim(fuzz = 40)
 
                 rv$img_mod <- img_mod
+                w_update_img$hide()
             }
         },
         priority = 10
@@ -247,19 +256,27 @@ server <- function(input, output, session) {
         deleteFile = TRUE
     )
 
-    observeEvent(input$extract_text, {
-        text <- rv$img_mod %>%
-            image_ocr()
+    output$receiptText <- renderPrint({
+        cat(rv$text)
+    })
 
+
+    w_extract_text <- Waiter$new(id = "receiptText")
+    observeEvent(input$extract_text, {
+        w_extract_text$show()
         output$receiptText <- renderPrint({
+            text <- rv$img_mod %>%
+                image_ocr()
+            rv$text <- text
             cat(text)
         })
+        w_extract_text$hide()
 
         numbers_in_text <-
             as.numeric(gsub(
                 "\\,",
                 ".",
-                stringr::str_extract_all(text, "[0-9]+(\\.|\\,)[0-9]+")[[1]]
+                stringr::str_extract_all(rv$text, "[0-9]+(\\.|\\,)[0-9]+")[[1]]
             ))
         numbers_in_text <-
             numbers_in_text[is.finite(numbers_in_text)]
@@ -316,7 +333,7 @@ server <- function(input, output, session) {
                 )
             )
         })
-    })
+    }, priority = 0)
 }
 
 ## Reproducibility info
