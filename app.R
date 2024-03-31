@@ -14,16 +14,12 @@ ui <- grid_page(
         "sidebar  receiptValues   manualAdjust",
         "photoReceipt textReceipt howMuch"
     ),
-    row_sizes = c(
-        "100px",
+    row_sizes = c("100px",
         "2.7fr",
-        "4fr"
-    ),
-    col_sizes = c(
+        "4fr"),
+    col_sizes = c("1fr",
         "1fr",
-        "1fr",
-        "1fr"
-    ),
+        "1fr"),
     gap_size = "1rem",
     grid_card(
         area = "sidebar",
@@ -120,10 +116,11 @@ ui <- grid_page(
     grid_card(
         area = "photoReceipt",
         card_header("Processed receipt image 🖼️"),
-        card_body(plotOutput(
-            outputId = "processedReceipt",
-            height = "800px"
-        ))
+        card_body(
+            plotOutput(outputId = "processedReceipt",
+                height = "800px"),
+            actionButton("extract_text", "Extract text from image")
+        )
     ),
     bslib::card_footer(
         HTML(
@@ -149,7 +146,9 @@ ui <- grid_page(
             "This website is meant to help you figure out how much you owe when you split a restaurant / bar bill with your colleagues and/or friends. It makes the simplifying assumption that taxes (and tips) will be split proportionally to what you consumed. For instance, in Maryland (USA) food and alcohol taxes are not the same: it's 6% for food (sales in general) and 9% for alcohol items. If you want to split bills precisely you would need to know what type of tax was applied for every item in a receipt, which is painful. As the difference is typically small, doing the precise math is not needed in general. Thus you can figure out how much you owe by calculating the proportion of the subtotal that you consumed and then multiplying the overall total (after taxes and tips) by that proportion. Then round it off to two decimals."
         )
     ),
-    tags$head(tags$link(rel="icon", href="https://github.com/lcolladotor/lcolladotorsource/blob/master/assets/media/icon.png?raw=true"))
+    tags$head(
+        tags$link(rel = "icon", href = "https://github.com/lcolladotor/lcolladotorsource/blob/master/assets/media/icon.png?raw=true")
+    )
 )
 
 
@@ -171,25 +170,26 @@ server <- function(input, output) {
         }
     })
 
-    observeEvent(input$yourImage, {
-        updateNumericInput(inputId = "imgRotation", value = 0)
-    })
-
-
-    observeEvent(input$imgRotation, {
-        img_mod <- img() %>%
+    img_mod <- reactive({
+        img() %>%
             image_deskew() %>%
             image_rotate(input$imgRotation) %>%
             image_convert(type = "Grayscale") %>%
             image_trim(fuzz = 40)
+    })
 
-        text <- img_mod %>%
+    output$processedReceipt <- renderPlot({
+        plot(as.raster(img_mod()))
+    })
+
+    observeEvent(input$yourImage, {
+        updateNumericInput(inputId = "imgRotation", value = 0)
+    })
+
+    observeEvent(input$extract_text, {
+        text <- img_mod() %>%
             image_write(format = "png", density = "300x300") %>%
             tesseract::ocr()
-
-        output$processedReceipt <- renderPlot({
-            plot(as.raster(img_mod))
-        })
 
         output$receiptText <- renderPrint({
             cat(text)
@@ -201,23 +201,23 @@ server <- function(input, output) {
                 ".",
                 stringr::str_extract_all(text, "[0-9]+(\\.|\\,)[0-9]+")[[1]]
             ))
-
-        updateSelectInput(
-            inputId = "myItems",
+        numbers_in_text <- numbers_in_text[is.finite(numbers_in_text)]
+        if (length(numbers_in_text) == 0) {
+            numbers_in_text <- 0
+        }
+        updateSelectInput(inputId = "myItems",
             choices = numbers_in_text,
-            selected = NULL
-        )
+            selected = NULL)
         updateSelectInput(
             inputId = "receiptSubtotal",
             choices = sort(unique(numbers_in_text), decreasing = TRUE),
-            selected = sort(unique(numbers_in_text), decreasing = TRUE)[2]
+            selected = head(sort(unique(numbers_in_text), decreasing = TRUE), 2)
         )
         updateSelectInput(
             inputId = "receiptTotal",
             choices = sort(unique(numbers_in_text), decreasing = TRUE),
             selected = max(numbers_in_text)
         )
-
         output$amountYouOwe <- renderPrint({
             subtotal_yours <-
                 sum(as.numeric(input$myItems), na.rm = TRUE) + input$adjustItems
