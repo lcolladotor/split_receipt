@@ -15,8 +15,8 @@ ui <- grid_page(
         "photoReceipt textReceipt howMuch"
     ),
     row_sizes = c("100px",
-        "2.7fr",
-        "4fr"),
+        "400px",
+        "800px"),
     col_sizes = c("1fr",
         "1fr",
         "1fr"),
@@ -180,7 +180,7 @@ server <- function(input, output) {
 
     output$processedReceipt <- renderPlot({
         plot(as.raster(img_mod()))
-    })
+    }, height = 800)
 
     observeEvent(input$yourImage, {
         updateNumericInput(inputId = "imgRotation", value = 0)
