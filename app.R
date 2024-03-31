@@ -14,19 +14,26 @@ img_default <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG") %>%
     image_trim(fuzz = 40)
 
 
+main_layout <- c(
+        "10px  1fr      1fr      1fr",
+        "100px header   header   header",
+        "500px sidebar  receiptValues   manualAdjust",
+        "600px photoReceipt textReceipt howMuch"
+    )
+mobile_layout <- c(
+    "10px  380px",
+    "100px header",
+    "350px sidebar",
+    "600px photoReceipt",
+    "400px receiptValues",
+    "600px textReceipt",
+    "500px manualAdjust",
+    "400px howMuch"
+)
+
 ui <- grid_page(
     theme = bslib::bs_theme(version = 5, bootswatch = "united"),
-    layout = c(
-        "header   header   header",
-        "sidebar  receiptValues   manualAdjust",
-        "photoReceipt textReceipt howMuch"
-    ),
-    row_sizes = c("100px",
-        "400px",
-        "800px"),
-    col_sizes = c("1fr",
-        "1fr",
-        "1fr"),
+    layout = new_gridlayout(main_layout, alternate_layouts = list(list(layout = mobile_layout, width_bounds = c(max = 800)))),
     gap_size = "1rem",
     grid_card(
         area = "sidebar",
@@ -192,9 +199,14 @@ server <- function(input, output) {
         }
     }, priority = 10)
 
-    output$processedReceipt <- renderPlot({
-        plot(as.raster(rv$img_mod))
-    }, height = 800)
+    output$processedReceipt <- renderImage({
+        outfile <- tempfile(fileext='.png')
+        image_write(rv$img_mod, path = outfile)
+
+        # Return a list
+        list(src = outfile,
+            alt = "Rotated and processed image")
+    }, deleteFile = TRUE)
 
     observeEvent(input$extract_text, {
         text <- rv$img_mod %>%
