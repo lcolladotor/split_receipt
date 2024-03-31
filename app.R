@@ -6,6 +6,12 @@ library("bslib")
 library("tesseract")
 library("sessioninfo")
 
+img_default <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG") %>%
+    image_deskew() %>%
+    image_rotate(7) %>%
+    image_convert(type = "Grayscale") %>%
+    image_trim(fuzz = 40)
+
 
 ui <- grid_page(
     theme = bslib::bs_theme(version = 5, bootswatch = "united"),
@@ -159,33 +165,33 @@ server <- function(input, output) {
     #     output_height = 250
     # )
 
-    img_mod <- reactive({
-        # if(is.null(myCamera())) {
-        #     image_read("/a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
-        # }
+    rv <- reactiveValues(img_mod = img_default)
+
+    observeEvent(input$yourImage, {
+        updateNumericInput(inputId = "imgRotation", value = 0)
+    }, priority = 20)
+
+    observeEvent(input$imgRotation, {
         if (!is.null(input$yourImage)) {
             img <- image_read(input$yourImage$datapath)
         } else {
             img <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
         }
-
-        img %>%
+        img_mod <- img %>%
             image_deskew() %>%
             image_rotate(input$imgRotation) %>%
             image_convert(type = "Grayscale") %>%
             image_trim(fuzz = 40)
-    })
+
+        rv$img_mod <- img_mod
+    }, priority = 10)
 
     output$processedReceipt <- renderPlot({
-        plot(as.raster(img_mod()))
+        plot(as.raster(rv$img_mod))
     }, height = 800)
 
-    # observeEvent(input$yourImage, {
-    #     updateNumericInput(inputId = "imgRotation", value = 0)
-    # })
-
     observeEvent(input$extract_text, {
-        text <- img_mod() %>%
+        text <- rv$img_mod %>%
             image_write(format = "png", density = "300x300") %>%
             tesseract::ocr()
 
