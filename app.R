@@ -8,11 +8,11 @@ library("shinybrowser")
 library("sessioninfo")
 
 main_layout <- c(
-        "10px  1fr      1fr      1fr",
-        "100px header   header   header",
-        "500px sidebar  receiptValues   manualAdjust",
-        "600px photoReceipt textReceipt howMuch"
-    )
+    "10px  1fr      1fr      1fr",
+    "100px header   header   header",
+    "500px sidebar  receiptValues   manualAdjust",
+    "600px photoReceipt textReceipt howMuch"
+)
 mobile_layout <- c(
     "10px  380px",
     "100px header",
@@ -26,7 +26,9 @@ mobile_layout <- c(
 
 ui <- grid_page(
     theme = bslib::bs_theme(version = 5, bootswatch = "united"),
-    layout = new_gridlayout(main_layout, alternate_layouts = list(list(layout = mobile_layout, width_bounds = c(max = 600)))),
+    layout = new_gridlayout(main_layout, alternate_layouts = list(
+        list(layout = mobile_layout, width_bounds = c(max = 600))
+    )),
     gap_size = "1rem",
     grid_card(
         area = "sidebar",
@@ -124,8 +126,10 @@ ui <- grid_page(
         area = "photoReceipt",
         card_header("Processed receipt image 🖼️"),
         card_body(
-            plotOutput(outputId = "processedReceipt",
-                height = "800px"),
+            plotOutput(
+                outputId = "processedReceipt",
+                height = "800px"
+            ),
             actionButton("extract_text", "Extract text from image")
         )
     ),
@@ -168,50 +172,61 @@ server <- function(input, output) {
     # )
     rv <- reactiveValues(img_mod = NULL)
 
-    observeEvent(input$yourImage, {
-        updateNumericInput(
-            inputId = "imgRotation",
-            value = ifelse(shinybrowser::get_device() == "Desktop", 0, 90)
-        )
-    }, priority = 20)
+    observeEvent(input$yourImage,
+        {
+            updateNumericInput(
+                inputId = "imgRotation",
+                value = ifelse(shinybrowser::get_device() == "Desktop", 0, 90)
+            )
+        },
+        priority = 20
+    )
 
-    observeEvent(input$imgRotation, {
-        if(is.finite(input$imgRotation)) {
-            if (!is.null(input$yourImage)) {
-                img <- image_read(input$yourImage$datapath)
-            } else {
-                img <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
+    observeEvent(input$imgRotation,
+        {
+            if (is.finite(input$imgRotation)) {
+                if (!is.null(input$yourImage)) {
+                    img <- image_read(input$yourImage$datapath)
+                } else {
+                    img <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
+                }
+                img_mod <- img %>%
+                    image_deskew() %>%
+                    image_rotate(input$imgRotation) %>%
+                    image_resize("2000x") %>%
+                    image_convert(type = "Grayscale") %>%
+                    image_contrast() %>%
+                    image_trim(fuzz = 40)
+
+                rv$img_mod <- img_mod
             }
-            img_mod <- img %>%
-                image_deskew() %>%
-                image_rotate(input$imgRotation) %>%
-                image_resize("2000x") %>%
-                image_convert(type = "Grayscale") %>%
-                image_contrast() %>%
-                image_trim(fuzz = 40)
+        },
+        priority = 10
+    )
 
-            rv$img_mod <- img_mod
-        }
-    }, priority = 10)
+    output$processedReceipt <- renderImage(
+        {
+            img_to_view <- rv$img_mod
 
-    output$processedReceipt <- renderImage({
-        img_to_view <- rv$img_mod
-
-        if (shinybrowser::get_device() == "Mobile") {
-            if(!is.null(input$yourImage)) {
-                ## Deal with weird edge case where the image created by
-                ## image_write() is out of sync with what the data is really
-                ## seeing. Only happens on mobile for some reason.
-                img_to_view <- image_rotate(img_to_view, -90)
+            if (shinybrowser::get_device() == "Mobile") {
+                if (!is.null(input$yourImage)) {
+                    ## Deal with weird edge case where the image created by
+                    ## image_write() is out of sync with what the data is really
+                    ## seeing. Only happens on mobile for some reason.
+                    img_to_view <- image_rotate(img_to_view, -90)
+                }
             }
-        }
-        outfile <- tempfile(fileext='.png')
-        image_write(img_to_view, path = outfile)
+            outfile <- tempfile(fileext = ".png")
+            image_write(img_to_view, path = outfile)
 
-        # Return a list
-        list(src = outfile,
-            alt = "Rotated and processed image")
-    }, deleteFile = TRUE)
+            # Return a list
+            list(
+                src = outfile,
+                alt = "Rotated and processed image"
+            )
+        },
+        deleteFile = TRUE
+    )
 
     observeEvent(input$extract_text, {
         text <- rv$img_mod %>%
@@ -227,17 +242,22 @@ server <- function(input, output) {
                 ".",
                 stringr::str_extract_all(text, "[0-9]+(\\.|\\,)[0-9]+")[[1]]
             ))
-        numbers_in_text <- numbers_in_text[is.finite(numbers_in_text)]
+        numbers_in_text <-
+            numbers_in_text[is.finite(numbers_in_text)]
         if (length(numbers_in_text) == 0) {
             numbers_in_text <- 0
         }
-        updateSelectInput(inputId = "myItems",
+        updateSelectInput(
+            inputId = "myItems",
             choices = numbers_in_text,
-            selected = NULL)
+            selected = NULL
+        )
         updateSelectInput(
             inputId = "receiptSubtotal",
             choices = sort(unique(numbers_in_text), decreasing = TRUE),
-            selected = tail(head(sort(unique(numbers_in_text), decreasing = TRUE), 2), 1)
+            selected = tail(head(
+                sort(unique(numbers_in_text), decreasing = TRUE), 2
+            ), 1)
         )
         updateSelectInput(
             inputId = "receiptTotal",
