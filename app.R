@@ -11,7 +11,7 @@ main_layout <- c(
     "10px  1fr      1fr      1fr",
     "100px header   header   header",
     "500px sidebar  receiptValues   manualAdjust",
-    "600px photoReceipt textReceipt howMuch"
+    "800px photoReceipt textReceipt howMuch"
 )
 mobile_layout <- c(
     "10px  380px",
@@ -21,10 +21,11 @@ mobile_layout <- c(
     "400px receiptValues",
     "600px textReceipt",
     "550px manualAdjust",
-    "250px howMuch"
+    "300px howMuch"
 )
 
-img_default <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG") %>%
+img_default <-
+    image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG") %>%
     image_deskew() %>%
     image_rotate(12) %>%
     image_resize("2000x") %>%
@@ -43,7 +44,7 @@ ui <- grid_page(
         card_header("Receipt photo 📷"),
         card_body(
             fileInput("yourImage", NULL, accept = c(".png", ".jpg", ".jpeg")),
-            helpText("Upload a receipt photo (or take one with your phone camera)."),
+            helpText("Upload a receipt photo or take one with your phone camera."),
             numericInput(
                 inputId = "imgRotation",
                 label = "Image rotation angle",
@@ -66,7 +67,12 @@ ui <- grid_page(
     grid_card(
         area = "howMuch",
         card_header("How much you owe 💸"),
-        card_body(verbatimTextOutput(outputId = "amountYouOwe"))
+        card_body(
+            verbatimTextOutput(outputId = "amountYouOwe"),
+            helpText(
+                "Copy paste this text into your pay/request message to your friends ^_^."
+            )
+        )
     ),
     grid_card(
         area = "receiptValues",
@@ -119,7 +125,7 @@ ui <- grid_page(
                 value = 0
             ),
             helpText(
-                "Useful for the common case when you add extra tip: typically written by hand and not recognized as text in this website."
+                "Useful for the common case when you add extra tip: typically written by hand and thus not auto-recognized by this app."
             )
         )
     ),
@@ -135,10 +141,8 @@ ui <- grid_page(
         area = "photoReceipt",
         card_header("Processed receipt image 🖼️"),
         card_body(
-            plotOutput(
-                outputId = "processedReceipt",
-                height = "800px"
-            ),
+            plotOutput(outputId = "processedReceipt",
+                height = "800px"),
             actionButton("extract_text", "(2) Extract text from image")
         )
     ),
@@ -183,13 +187,10 @@ server <- function(input, output) {
 
     observeEvent(input$yourImage,
         {
-            updateNumericInput(
-                inputId = "imgRotation",
-                value = 0
-            )
+            updateNumericInput(inputId = "imgRotation",
+                value = 0)
         },
-        priority = 20
-    )
+        priority = 20)
 
     observeEvent(input$update_image,
         {
@@ -213,32 +214,27 @@ server <- function(input, output) {
                 rv$img_mod <- img_mod
             }
         },
-        priority = 10
-    )
+        priority = 10)
 
-    output$processedReceipt <- renderImage(
-        {
-            img_to_view <- rv$img_mod
+    output$processedReceipt <- renderImage({
+        img_to_view <- rv$img_mod
 
-            if (shinybrowser::get_device() == "Mobile") {
-                if (!is.null(input$yourImage)) {
-                    ## Deal with weird edge case where the image created by
-                    ## image_write() is out of sync with what the data is really
-                    ## seeing. Only happens on mobile for some reason.
-                    img_to_view <- image_rotate(img_to_view, -90)
-                }
+        if (shinybrowser::get_device() == "Mobile") {
+            if (!is.null(input$yourImage)) {
+                ## Deal with weird edge case where the image created by
+                ## image_write() is out of sync with what the data is really
+                ## seeing. Only happens on mobile for some reason.
+                img_to_view <- image_rotate(img_to_view, -90)
             }
-            outfile <- tempfile(fileext = ".png")
-            image_write(img_to_view, path = outfile)
+        }
+        outfile <- tempfile(fileext = ".png")
+        image_write(img_to_view, path = outfile)
 
-            # Return a list
-            list(
-                src = outfile,
-                alt = "Rotated and processed image"
-            )
-        },
-        deleteFile = TRUE
-    )
+        # Return a list
+        list(src = outfile,
+            alt = "Rotated and processed image")
+    },
+        deleteFile = TRUE)
 
     observeEvent(input$extract_text, {
         text <- rv$img_mod %>%
@@ -259,11 +255,9 @@ server <- function(input, output) {
         if (length(numbers_in_text) == 0) {
             numbers_in_text <- 0
         }
-        updateSelectInput(
-            inputId = "myItems",
+        updateSelectInput(inputId = "myItems",
             choices = numbers_in_text,
-            selected = NULL
-        )
+            selected = NULL)
         updateSelectInput(
             inputId = "receiptSubtotal",
             choices = sort(unique(numbers_in_text), decreasing = TRUE),
