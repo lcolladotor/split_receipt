@@ -16,13 +16,20 @@ main_layout <- c(
 mobile_layout <- c(
     "10px  380px",
     "100px header",
-    "350px sidebar",
+    "400px sidebar",
     "600px photoReceipt",
     "400px receiptValues",
     "600px textReceipt",
     "550px manualAdjust",
     "250px howMuch"
 )
+
+img_default <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG") %>%
+    image_deskew() %>%
+    image_rotate(12) %>%
+    image_resize("2000x") %>%
+    image_convert(type = "Grayscale") %>%
+    image_trim(fuzz = 40)
 
 ui <- grid_page(
     theme = bslib::bs_theme(version = 5, bootswatch = "united"),
@@ -45,7 +52,8 @@ ui <- grid_page(
                 step = 1,
                 width = "100%"
             ),
-            helpText("Change the angle to improve the text automatic scanning.")
+            helpText("Change the angle to improve the text automatic scanning."),
+            actionButton("update_image", "Update image")
         )
     ),
     grid_card_text(
@@ -170,7 +178,7 @@ server <- function(input, output) {
     #     output_width = 250,
     #     output_height = 250
     # )
-    rv <- reactiveValues(img_mod = NULL)
+    rv <- reactiveValues(img_mod = img_default)
 
     observeEvent(input$yourImage,
         {
@@ -182,7 +190,7 @@ server <- function(input, output) {
         priority = 20
     )
 
-    observeEvent(input$imgRotation,
+    observeEvent(input$update_image,
         {
             if (is.finite(input$imgRotation)) {
                 if (!is.null(input$yourImage)) {
@@ -195,7 +203,6 @@ server <- function(input, output) {
                     image_rotate(input$imgRotation) %>%
                     image_resize("2000x") %>%
                     image_convert(type = "Grayscale") %>%
-                    image_contrast() %>%
                     image_trim(fuzz = 40)
 
                 rv$img_mod <- img_mod
