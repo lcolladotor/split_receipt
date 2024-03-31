@@ -141,8 +141,10 @@ ui <- grid_page(
         area = "photoReceipt",
         card_header("Processed receipt image 🖼️"),
         card_body(
-            plotOutput(outputId = "processedReceipt",
-                height = "800px"),
+            plotOutput(
+                outputId = "processedReceipt",
+                height = "800px"
+            ),
             actionButton("extract_text", "(2) Extract text from image")
         )
     ),
@@ -177,7 +179,7 @@ ui <- grid_page(
 )
 
 
-server <- function(input, output) {
+server <- function(input, output, session) {
     # myCamera <- callModule(
     #     shinyviewr, "my_camera",
     #     output_width = 250,
@@ -187,10 +189,14 @@ server <- function(input, output) {
 
     observeEvent(input$yourImage,
         {
-            updateNumericInput(inputId = "imgRotation",
-                value = 0)
+            updateNumericInput(
+                session = session,
+                inputId = "imgRotation",
+                value = 0
+            )
         },
-        priority = 20)
+        priority = 20
+    )
 
     observeEvent(input$update_image,
         {
@@ -214,27 +220,32 @@ server <- function(input, output) {
                 rv$img_mod <- img_mod
             }
         },
-        priority = 10)
+        priority = 10
+    )
 
-    output$processedReceipt <- renderImage({
-        img_to_view <- rv$img_mod
+    output$processedReceipt <- renderImage(
+        {
+            img_to_view <- rv$img_mod
 
-        if (shinybrowser::get_device() == "Mobile") {
-            if (!is.null(input$yourImage)) {
-                ## Deal with weird edge case where the image created by
-                ## image_write() is out of sync with what the data is really
-                ## seeing. Only happens on mobile for some reason.
-                img_to_view <- image_rotate(img_to_view, -90)
+            if (shinybrowser::get_device() == "Mobile") {
+                if (!is.null(input$yourImage)) {
+                    ## Deal with weird edge case where the image created by
+                    ## image_write() is out of sync with what the data is really
+                    ## seeing. Only happens on mobile for some reason.
+                    img_to_view <- image_rotate(img_to_view, -90)
+                }
             }
-        }
-        outfile <- tempfile(fileext = ".png")
-        image_write(img_to_view, path = outfile)
+            outfile <- tempfile(fileext = ".png")
+            image_write(img_to_view, path = outfile)
 
-        # Return a list
-        list(src = outfile,
-            alt = "Rotated and processed image")
-    },
-        deleteFile = TRUE)
+            # Return a list
+            list(
+                src = outfile,
+                alt = "Rotated and processed image"
+            )
+        },
+        deleteFile = TRUE
+    )
 
     observeEvent(input$extract_text, {
         text <- rv$img_mod %>%
@@ -255,10 +266,14 @@ server <- function(input, output) {
         if (length(numbers_in_text) == 0) {
             numbers_in_text <- 0
         }
-        updateSelectInput(inputId = "myItems",
-            choices = numbers_in_text,
-            selected = NULL)
         updateSelectInput(
+            session = session,
+            inputId = "myItems",
+            choices = numbers_in_text,
+            selected = NULL
+        )
+        updateSelectInput(
+            session = session,
             inputId = "receiptSubtotal",
             choices = sort(unique(numbers_in_text), decreasing = TRUE),
             selected = tail(head(
@@ -266,6 +281,7 @@ server <- function(input, output) {
             ), 1)
         )
         updateSelectInput(
+            session = session,
             inputId = "receiptTotal",
             choices = sort(unique(numbers_in_text), decreasing = TRUE),
             selected = max(numbers_in_text)
