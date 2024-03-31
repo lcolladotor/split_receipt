@@ -4,6 +4,7 @@ library("magick")
 library("magrittr")
 library("bslib")
 library("tesseract")
+library("shinybrowser")
 library("sessioninfo")
 
 img_default <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG") %>%
@@ -154,7 +155,8 @@ ui <- grid_page(
     ),
     tags$head(
         tags$link(rel = "icon", href = "https://github.com/lcolladotor/lcolladotorsource/blob/master/assets/media/icon.png?raw=true")
-    )
+    ),
+    shinybrowser::detect()
 )
 
 
@@ -164,11 +166,13 @@ server <- function(input, output) {
     #     output_width = 250,
     #     output_height = 250
     # )
-
     rv <- reactiveValues(img_mod = img_default)
 
     observeEvent(input$yourImage, {
-        updateNumericInput(inputId = "imgRotation", value = 0)
+        updateNumericInput(
+            inputId = "imgRotation",
+            value = ifelse(shinybrowser::get_device() == "Desktop", 0, 90)
+        )
     }, priority = 20)
 
     observeEvent(input$imgRotation, {
