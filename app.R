@@ -19,8 +19,8 @@ mobile_layout <- c(
     "100px header",
     "400px sidebar",
     "600px photoReceipt",
+    "300px textReceipt",
     "400px receiptValues",
-    "600px textReceipt",
     "550px manualAdjust",
     "300px howMuch"
 )
@@ -53,7 +53,7 @@ ui <- grid_page(
             helpText("Upload a receipt photo or take one with your phone camera."),
             numericInput(
                 inputId = "imgRotation",
-                label = "Image rotation angle",
+                label = "Clockwise image rotation angle",
                 value = 12,
                 min = 0,
                 max = 359,
@@ -115,7 +115,7 @@ ui <- grid_page(
                 value = 0
             ),
             helpText(
-                "Useful if an item was not recongnized correctly from your receipt photo."
+                "Useful if an item was not recognized correctly."
             ),
             numericInput(
                 inputId = "adjustSubtotal",
@@ -123,7 +123,7 @@ ui <- grid_page(
                 value = 0
             ),
             helpText(
-                "Useful in cases where the subtotal includes tips, as in the example receipt: substract -7.72 to get the accurate subtotal (no taxes, no tips)."
+                "Useful in cases where the subtotal includes taxes/tips, as in the example receipt: substract -7.72 to get the accurate subtotal prior to taxes and tips."
             ),
             numericInput(
                 inputId = "extraTip",
@@ -131,7 +131,7 @@ ui <- grid_page(
                 value = 0
             ),
             helpText(
-                "Useful for the common case when you add extra tip: typically written by hand and thus not auto-recognized by this app."
+                "Useful adding handwritten extra tip: handwriting is not auto-recognized by this app."
             )
         )
     ),
@@ -140,7 +140,7 @@ ui <- grid_page(
         card_header("Automatically scanned text 📝"),
         card_body(verbatimTextOutput(outputId = "receiptText")),
         helpText(
-            "Only numbers with decimal values are shown as options in other menus."
+            "Only numbers with decimals are used later."
         )
     ),
     grid_card(
@@ -175,7 +175,7 @@ ui <- grid_page(
     bslib::card_footer(
         hr(),
         helpText(
-            "This website is meant to help you figure out how much you owe when you split a restaurant / bar bill with your colleagues and/or friends. It makes the simplifying assumption that taxes (and tips) will be split proportionally to what you consumed. For instance, in Maryland (USA) food and alcohol taxes are not the same: it's 6% for food (sales in general) and 9% for alcohol items. If you want to split bills precisely you would need to know what type of tax was applied for every item in a receipt, which is painful. As the difference is typically small, doing the precise math is not needed in general. Thus you can figure out how much you owe by calculating the proportion of the subtotal that you consumed and then multiplying the overall total (after taxes and tips) by that proportion. Then round it off to two decimals."
+            "This website is meant to help you figure out how much you owe when you split a restaurant / bar bill with your colleagues and/or friends. It makes the simplifying assumption that taxes (and tips) will be split proportionally to what you consumed. For instance, in Maryland (USA) food and alcohol taxes are not the same: it's 6% for food (sales in general) and 9% for alcohol items. If you want to split bills precisely you would need to know what type of tax was applied for every item in a receipt, which is painful. As the difference is typically small, doing the precise math is not needed in general. Thus you can approximate out how much you owe by (1) calculating the proportion of the subtotal that you consumed, (2) multiplying the overall total (after taxes and tips) by that proportion, and (3) rounding it off to two decimals."
         )
     ),
     tags$head(
