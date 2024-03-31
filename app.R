@@ -29,6 +29,7 @@ img_default <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG") %>%
     image_rotate(12) %>%
     image_resize("2000x") %>%
     image_convert(type = "Grayscale") %>%
+    image_contrast() %>%
     image_trim(fuzz = 40)
 
 ui <- grid_page(
@@ -53,7 +54,7 @@ ui <- grid_page(
                 width = "100%"
             ),
             helpText("Change the angle to improve the text automatic scanning."),
-            actionButton("update_image", "Update image")
+            actionButton("update_image", "(1) Update image")
         )
     ),
     grid_card_text(
@@ -138,7 +139,7 @@ ui <- grid_page(
                 outputId = "processedReceipt",
                 height = "800px"
             ),
-            actionButton("extract_text", "Extract text from image")
+            actionButton("extract_text", "(2) Extract text from image")
         )
     ),
     bslib::card_footer(
@@ -184,7 +185,7 @@ server <- function(input, output) {
         {
             updateNumericInput(
                 inputId = "imgRotation",
-                value = ifelse(shinybrowser::get_device() == "Desktop", 0, 90)
+                value = 0
             )
         },
         priority = 20
@@ -195,6 +196,9 @@ server <- function(input, output) {
             if (is.finite(input$imgRotation)) {
                 if (!is.null(input$yourImage)) {
                     img <- image_read(input$yourImage$datapath)
+                    if (shinybrowser::get_device() == "Mobile") {
+                        img <- image_rotate(img, 90)
+                    }
                 } else {
                     img <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG")
                 }
@@ -203,6 +207,7 @@ server <- function(input, output) {
                     image_rotate(input$imgRotation) %>%
                     image_resize("2000x") %>%
                     image_convert(type = "Grayscale") %>%
+                    image_contrast() %>%
                     image_trim(fuzz = 40)
 
                 rv$img_mod <- img_mod
@@ -291,7 +296,7 @@ server <- function(input, output) {
                     "Proportion you are paying: ",
                     round(subtotal_yours / subtotal_all, 4),
                     "\n",
-                    "Total (with extra tip): ",
+                    "Total (with any extra tip): ",
                     total_all,
                     "\n",
                     "-----------------\n",
