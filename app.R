@@ -180,9 +180,9 @@ server <- function(input, output) {
         plot(as.raster(img_mod()))
     }, height = 800)
 
-    observeEvent(input$yourImage, {
-        updateNumericInput(inputId = "imgRotation", value = 0)
-    })
+    # observeEvent(input$yourImage, {
+    #     updateNumericInput(inputId = "imgRotation", value = 0)
+    # })
 
     observeEvent(input$extract_text, {
         text <- img_mod() %>%
