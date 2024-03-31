@@ -191,7 +191,7 @@ server <- function(input, output, session) {
     #     output_width = 250,
     #     output_height = 250
     # )
-    rv <- reactiveValues(img_mod = img_default, text = text_default)
+    rv <- reactiveValues(img_mod = img_default)
 
     observeEvent(input$yourImage,
         {
@@ -257,17 +257,15 @@ server <- function(input, output, session) {
     )
 
     output$receiptText <- renderPrint({
-        cat(rv$text)
+        cat(text_default)
     })
-
 
     w_extract_text <- Waiter$new(id = "receiptText")
     observeEvent(input$extract_text, {
         w_extract_text$show()
-        output$receiptText <- renderPrint({
-            text <- rv$img_mod %>%
+        text <- rv$img_mod %>%
                 image_ocr()
-            rv$text <- text
+        output$receiptText <- renderPrint({
             cat(text)
         })
         w_extract_text$hide()
@@ -276,7 +274,7 @@ server <- function(input, output, session) {
             as.numeric(gsub(
                 "\\,",
                 ".",
-                stringr::str_extract_all(rv$text, "[0-9]+(\\.|\\,)[0-9]+")[[1]]
+                stringr::str_extract_all(text, "[0-9]+(\\.|\\,)[0-9]+")[[1]]
             ))
         numbers_in_text <-
             numbers_in_text[is.finite(numbers_in_text)]
@@ -333,7 +331,7 @@ server <- function(input, output, session) {
                 )
             )
         })
-    }, priority = 0)
+    })
 }
 
 ## Reproducibility info
