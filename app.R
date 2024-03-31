@@ -4,7 +4,6 @@ library("magick")
 library("magrittr")
 library("bslib")
 library("tesseract")
-library("shinybrowser")
 library("sessioninfo")
 
 img_default <- image_read("a3080d75-fcb0-4b6c-8132-eb69c2c50199.JPG") %>%
@@ -27,13 +26,13 @@ mobile_layout <- c(
     "600px photoReceipt",
     "400px receiptValues",
     "600px textReceipt",
-    "500px manualAdjust",
-    "400px howMuch"
+    "550px manualAdjust",
+    "250px howMuch"
 )
 
 ui <- grid_page(
     theme = bslib::bs_theme(version = 5, bootswatch = "united"),
-    layout = new_gridlayout(main_layout, alternate_layouts = list(list(layout = mobile_layout, width_bounds = c(max = 800)))),
+    layout = new_gridlayout(main_layout, alternate_layouts = list(list(layout = mobile_layout, width_bounds = c(max = 600)))),
     gap_size = "1rem",
     grid_card(
         area = "sidebar",
@@ -178,7 +177,7 @@ server <- function(input, output) {
     observeEvent(input$yourImage, {
         updateNumericInput(
             inputId = "imgRotation",
-            value = ifelse(shinybrowser::get_device() == "Desktop", 0, 90)
+            value = 0
         )
     }, priority = 20)
 
@@ -210,7 +209,7 @@ server <- function(input, output) {
 
     observeEvent(input$extract_text, {
         text <- rv$img_mod %>%
-            image_ocr()
+            image_ocr(options = list(tessedit_char_whitelist = "$.,0123456789 %=:/-"))
 
         output$receiptText <- renderPrint({
             cat(text)
