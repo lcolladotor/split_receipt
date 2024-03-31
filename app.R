@@ -216,7 +216,7 @@ server <- function(input, output) {
         updateSelectInput(
             inputId = "receiptSubtotal",
             choices = sort(unique(numbers_in_text), decreasing = TRUE),
-            selected = head(sort(unique(numbers_in_text), decreasing = TRUE), 2)
+            selected = tail(head(sort(unique(numbers_in_text), decreasing = TRUE), 2), 1)
         )
         updateSelectInput(
             inputId = "receiptTotal",
