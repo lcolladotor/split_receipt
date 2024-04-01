@@ -36,7 +36,15 @@ img_default <-
 
 # text_default <- image_ocr(img_default)
 # saveRDS(text_default, file = "example_text.rds")
-text_default <- readRDS("example_text.rds")
+text_default <- "Follow these steps:
+* Upload a receipt
+* Rotate the receipt until you can
+  read the text horizontally
+* Extract the text from the receipt
+* Select the correct items, subtotal,
+and total.
+* Adjust manually if needed.
+                        Enjoy! ^_^"
 
 ui <- grid_page(
     theme = bslib::bs_theme(version = 5, bootswatch = "united"),
@@ -93,13 +101,13 @@ ui <- grid_page(
             helpText("Select 1 or more items"),
             selectInput(
                 inputId = "receiptSubtotal",
-                label = "Subtotal",
+                label = "Subtotal (no taxes/tips)",
                 choices = c(),
                 multiple = FALSE
             ),
             selectInput(
                 inputId = "receiptTotal",
-                label = "Total",
+                label = "Total (with taxes/tips)",
                 choices = c(),
                 multiple = FALSE
             )
@@ -111,7 +119,7 @@ ui <- grid_page(
         card_body(
             numericInput(
                 inputId = "adjustItems",
-                label = "Adjust your subtotal",
+                label = "Adjust your items",
                 value = 0
             ),
             helpText(
@@ -119,11 +127,11 @@ ui <- grid_page(
             ),
             numericInput(
                 inputId = "adjustSubtotal",
-                label = "Adjust overall subtotal",
+                label = "Adjust subtotal",
                 value = 0
             ),
             helpText(
-                "Useful in cases where the subtotal includes taxes/tips, as in the example receipt: substract -7.72 to get the accurate subtotal prior to taxes and tips."
+                "Useful when the subtotal incorrectly includes taxes/tips, as in the example receipt: substract -7.72 to get the accurate subtotal prior to taxes/tips."
             ),
             numericInput(
                 inputId = "extraTip",
@@ -131,7 +139,7 @@ ui <- grid_page(
                 value = 0
             ),
             helpText(
-                "Useful adding handwritten extra tip: handwriting is not auto-recognized by this app."
+                "Useful when adding handwritten extra tip: handwriting is not recognized by this app."
             )
         )
     ),
@@ -175,7 +183,7 @@ ui <- grid_page(
     bslib::card_footer(
         hr(),
         helpText(
-            "This website is meant to help you figure out how much you owe when you split a restaurant / bar bill with your colleagues and/or friends. It makes the simplifying assumption that taxes (and tips) will be split proportionally to what you consumed. For instance, in Maryland (USA) food and alcohol taxes are not the same: it's 6% for food (sales in general) and 9% for alcohol items. If you want to split bills precisely you would need to know what type of tax was applied for every item in a receipt, which is painful. As the difference is typically small, doing the precise math is not needed in general. Thus you can approximate out how much you owe by (1) calculating the proportion of the subtotal that you consumed, (2) multiplying the overall total (after taxes and tips) by that proportion, and (3) rounding it off to two decimals."
+            "This website is meant to help you figure out how much you owe when you split a restaurant / bar bill with your colleagues and/or friends. It makes the simplifying assumption that taxes and tips will be split proportionally to what you consumed. For instance, in Maryland (USA) food and alcohol taxes are not the same: it's 6% for food (sales in general) and 9% for alcohol items. If you want to split bills precisely you would need to know what type of tax was applied for every item in a receipt, which is painful. As the difference is typically small, doing the precise math is not needed in general. Thus you can approximate out how much you owe by (1) calculating the proportion of the subtotal that you consumed, (2) multiplying the overall total (after taxes and tips) by that proportion, and (3) rounding it off to two decimals."
         )
     ),
     tags$head(
@@ -312,16 +320,16 @@ server <- function(input, output, session) {
 
             cat(
                 c(
-                    " Your subtotal: ",
+                    " Your total: ",
                     subtotal_yours,
                     "\n",
-                    "Overall subtotal: ",
+                    "Subtotal (no taxes/tips): ",
                     subtotal_all,
                     "\n",
                     "Proportion you are paying: ",
                     round(subtotal_yours / subtotal_all, 4),
                     "\n",
-                    "Total (with any extra tip): ",
+                    "Total (with taxes/tips): ",
                     total_all,
                     "\n",
                     "-----------------\n",
