@@ -8,6 +8,9 @@ library("shinybrowser")
 library("waiter")
 library("sessioninfo")
 
+## For debugging
+# options(shiny.trace=TRUE)
+
 main_layout <- c(
     "10px  1fr      1fr      1fr",
     "100px header   header   header",
