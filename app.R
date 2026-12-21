@@ -174,13 +174,18 @@ ui <- grid_page(
         )
     ),
     bslib::card_footer(
-        HTML(
-            "
-        <hr />
-        <center>
-                <script type='text/javascript' id='clustrmaps' src='//cdn.clustrmaps.com/map_v2.js?cl=ffffff&w=300&t=n&d=D6u6SGD4V9Aj6RtXNpBFkBLHOVT4pH7YDiE7BMAN6q0'></script>
-            </center>
-        "
+        hr(),
+        p("Where the visitors to this app and ", a("lcolladotor.github.io", href = "https://lcolladotor.github.io/#visitors"), " come from:"),
+        ## Drawn by www/ga-map.js: the whole report on wide screens, and its
+        ## map and table stacked on narrow ones. The positions in data-parts
+        ## are in pixels on the report's 1000 x 470 canvas in Data Studio.
+        tags$div(
+            class = "ga-map",
+            `data-src` = "https://datastudio.google.com/embed/reporting/7a89c4c8-70f0-4be9-b96b-9ecf1b5f1ad0/page/U2eFG",
+            `data-title` = "Map of website visitors by country",
+            `data-canvas` = "1000x470",
+            `data-parts` = "map:15,30,552,400;table:567,30,400,400",
+            style = "width:100%;max-width:1000px;margin:0 auto;"
         )
     ),
     bslib::card_footer(
@@ -190,7 +195,9 @@ ui <- grid_page(
         )
     ),
     tags$head(
-        tags$link(rel = "icon", href = "https://github.com/lcolladotor/lcolladotorsource/blob/master/assets/media/icon.png?raw=true")
+        tags$link(rel = "icon", href = "https://github.com/lcolladotor/lcolladotorsource/blob/master/assets/media/icon.png?raw=true"),
+        tags$script(src = "google-analytics.js"),
+        tags$script(src = "ga-map.js")
     ),
     shinybrowser::detect()
 )
